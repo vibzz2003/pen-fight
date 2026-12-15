@@ -5,7 +5,9 @@
 // table-edge fall-off (centre of mass leaves the top), and a CPU opponent.
 // ---------------------------------------------------------------------------
 const G = 981;           // cm/s^2
-const V0 = 225;          // launch speed of a 10 g pen at full pull, cm/s
+const V0 = 175;          // launch speed of a 10 g pen at full pull, cm/s (a hard real-life flick)
+const FRIC_K = 1.5;      // extra grip: desk grit/dust, pen weight pressing in, rubbery grips
+const DRAG = 1.3;        // 1/s, viscous loss (air + surface micro-roughness) so slides die out smoothly
 const DT = 1 / 960;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrapPi = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -38,6 +40,7 @@ function applyFriction(b, mu, dt) {
     fx += Fx; fy += Fy; tq += rx * Fy - ry * Fx;
   }
   b.vx += fx * b.im * dt; b.vy += fy * b.im * dt; b.w += tq / b.I * dt;
+  const dk = Math.max(0, 1 - DRAG * dt); b.vx *= dk; b.vy *= dk; b.w *= Math.max(0, 1 - 2.2 * DRAG * dt);
   if (Math.abs(b.vx) + Math.abs(b.vy) < .35 && Math.abs(b.w) < .07) { b.vx = b.vy = b.w = 0; }
 }
 
@@ -106,7 +109,7 @@ function stepWorld(W, dt) {
       if (b.snap.rem <= 0) { b.a = b.snap.target; b.snap = null; if (b.snap0) { b.w = b.snap0; b.snap0 = 0; } }
     }
     b.vx += W.tilt.x * dt; b.vy += W.tilt.y * dt;
-    applyFriction(b, T.mu * b.pen.grip, dt);
+    applyFriction(b, T.mu * b.pen.grip * FRIC_K, dt);
     b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
   }
   for (let i = 0; i < B.length; i++) {
@@ -205,7 +208,7 @@ function aiChoose(W, team, diff) {
     const move = pickOne(MOVES).id;
     let power;
     if (Math.random() < .6) {
-      const need = Math.sqrt(2 * T.mu * b.pen.grip * G * (dist + rnd(2, 14)));
+      const need = Math.sqrt(2 * T.mu * b.pen.grip * FRIC_K * G * (dist + rnd(2, 14)) * 1.15);
       power = clamp(need / (vmaxOf(b.pen) * MOVE_MULT[move]) * rnd(.95, 1.5), .15, 1);
     } else power = rnd(.4, 1);
     const shot = { move, dx: Math.cos(ang), dy: Math.sin(ang), power,
