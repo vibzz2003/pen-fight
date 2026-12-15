@@ -286,7 +286,7 @@ function hud() {
 }
 function buildMoves() {
   $('#moves').innerHTML = MOVES.map((m, i) => `<button class="mv" data-mv="${m.id}"><i>${m.icon}</i><b>${i + 1}. ${m.name}</b><small>${m.short}</small></button>`).join('');
-  document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { if (GM.phase === 'aim') { GM.move = b.dataset.mv; highlightMove(); SFX.click(); } });
+  document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { if (GM.phase === 'aim') { GM.move = b.dataset.mv; if (GM.aim && !GM.aim.remote) GM.aim.move = GM.move; sendAim(true); highlightMove(); SFX.click(); } });
 }
 function highlightMove() { document.querySelectorAll('[data-mv]').forEach(b => b.classList.toggle('on', b.dataset.mv === GM.move)); }
 function showMoves(v) { $('#moves').style.display = v ? 'flex' : 'none'; highlightMove(); }
@@ -383,11 +383,18 @@ function pickPen(p) {
   }
   return best;
 }
+let aimSentAt = 0;
+function sendAim(force) {     // online: let everyone watch the pull-back live
+  const on = GM.cfg && GM.cfg.online, A = GM.aim; if (!on || !A || A.remote || A.cpu) return;
+  const t = performance.now(); if (!force && t - aimSentAt < 50) return; aimSentAt = t;
+  NET.send({ t: 'aim', seq: GM.seq, bi: GM.W.bodies.indexOf(A.b), a: [+A.dx.toFixed(3), +A.dy.toFixed(3), +A.power.toFixed(3), A.move, +A.gs.toFixed(2), +A.gn.toFixed(2)] });
+}
+const clearAim = () => { if (GM.cfg && GM.cfg.online) NET.send({ t: 'aim', seq: GM.seq, bi: -1 }); };
 function updateAimFromPointer(e) {
   const A = GM.aim, p = toWorld(e), vx = A.b.x - p.x, vy = A.b.y - p.y, l = Math.hypot(vx, vy);
-  if (l < .4) { A.power = 0; return; }
+  if (l < .4) { A.power = 0; sendAim(); return; }
   A.dx = vx / l; A.dy = vy / l; A.power = clamp((l - 1) / (pullMax(A.b) - 1), 0, 1) * .94 + .06; if (l < 1.2) A.power = 0;
-  A.move = GM.move;
+  A.move = GM.move; sendAim();
 }
 let drag = null;
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -395,7 +402,7 @@ cv.addEventListener('pointerdown', e => {
   SFX.init(); if (!GM.W || GM.paused) return;
   const pick = (e.button === 0 && GM.phase === 'aim' && !GM.aim && canAct()) ? pickPen(toWorld(e)) : null;
   cv.setPointerCapture(e.pointerId);
-  if (pick) { GM.aim = { b: pick.b, gs: pick.s, gn: pick.n, dx: 1, dy: 0, power: 0, move: GM.move, pid: e.pointerId }; hint('Pull back and release — farther is harder'); }
+  if (pick) { GM.aim = { b: pick.b, gs: pick.s, gn: pick.n, dx: 1, dy: 0, power: 0, move: GM.move, pid: e.pointerId }; hint('Pull back and release — farther is harder'); sendAim(true); }
   else drag = { x: e.clientX, y: e.clientY, pid: e.pointerId };      // empty space: look around the table
 });
 cv.addEventListener('pointermove', e => {
@@ -410,14 +417,14 @@ function endPointer(e, cancel) {
     if (GM.cfg.online) NET.send({ t: 'shot', seq: GM.seq, bi: GM.W.bodies.indexOf(A.b), shot });
     fire(A.b, shot);
   }
-  else { GM.aim = null; hint('Pull farther to fire — or press a pen to try again'); }
+  else { GM.aim = null; clearAim(); hint('Pull farther to fire — or press a pen to try again'); }
 }
 cv.addEventListener('pointerup', e => endPointer(e, false));
 cv.addEventListener('pointercancel', e => endPointer(e, true));
 cv.addEventListener('wheel', e => { e.preventDefault(); cam.tzoom = clamp(cam.tzoom * Math.exp(e.deltaY * .0012), .55, 1.35); }, { passive: false });
 addEventListener('keydown', e => {
   if (GM.phase === 'menu' || GM.phase === 'bracket') return;
-  if (e.key >= '1' && e.key <= '5' && GM.phase === 'aim') { GM.move = MOVES[+e.key - 1].id; highlightMove(); SFX.click(); }
+  if (e.key >= '1' && e.key <= '5' && GM.phase === 'aim') { GM.move = MOVES[+e.key - 1].id; if (GM.aim) GM.aim.move = GM.move; sendAim(true); highlightMove(); SFX.click(); }
   else if (e.key === 'Escape' || e.key === 'p') togglePause();
   else if (e.key === 'ArrowLeft' || e.key === 'a') cam.tpsi += .3;
   else if (e.key === 'ArrowRight' || e.key === 'd') cam.tpsi -= .3;
@@ -479,6 +486,7 @@ function update(dt) {
   }
   W.events.length = 0;
   const A = GM.aim;
+  if (A && A.remote) { const k = 1 - Math.exp(-dt * 16); A.dx += (A.tdx - A.dx) * k; A.dy += (A.tdy - A.dy) * k; A.power += (A.tpower - A.power) * k; const l = Math.hypot(A.dx, A.dy) || 1; A.dx /= l; A.dy /= l; }
   if (A && A.cpu) { // CPU "pull-back" animation, then fire
     A.t += dt; A.power = Math.min(A.target, A.t / .7 * A.target);
     if (A.t >= .8) fire(A.b, { move: A.move, dx: A.dx, dy: A.dy, power: A.target, grabS: A.gs, grabN: A.gn, jit: A.jit });
