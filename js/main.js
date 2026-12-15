@@ -111,7 +111,7 @@ function startMatch(cfg) {
 function startRound() {
   const tok = ++GM.tok, cfg = GM.cfg, T = TABLE[cfg.tableId], bodies = [];
   cfg.teams.forEach((tm, ti) => tm.pens.forEach((id, k) => {
-    const n = tm.pens.length, x = (ti ? 1 : -1) * T.w * .27, y = n === 1 ? 0 : (k ? 1 : -1) * T.h * .22;
+    const n = tm.pens.length, x = (ti ? 1 : -1) * T.w * .21, y = n === 1 ? 0 : (k ? 1 : -1) * T.h * .22;
     const b = makeBody(PEN[id], x + rnd(-1, 1), y + rnd(-1, 1), Math.PI / 2 + rnd(-.12, .12), ti, cfg.mode === 'team' ? (ti ? 'B' : 'A') + (k + 1) : '');
     bodies.push(b);
   }));

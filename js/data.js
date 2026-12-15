@@ -88,15 +88,15 @@ const PEN = Object.fromEntries(PENS.map(p => [p.id, p]));
 
 // mu: sliding friction of a plastic/metal pen on the surface. w,h: playing top in cm.
 const TABLES = [
-  { id: 'school', name: 'Classroom Bench Desk', place: 'School', w: 56, h: 36, mu: .34, kind: 'wood',
+  { id: 'school', name: 'Classroom Bench Desk', place: 'School', w: 67, h: 43, mu: .34, kind: 'wood',
     blurb: 'Scratched, varnished sheesham. Grippy — shots die quickly.', floor: ['#6d7468', '#656c60'] },
-  { id: 'study', name: 'Study Table (Sunmica)', place: 'Home', w: 78, h: 46, mu: .28, kind: 'laminate',
+  { id: 'study', name: 'Study Table (Sunmica)', place: 'Home', w: 94, h: 55, mu: .28, kind: 'laminate',
     blurb: 'Smooth laminate top. Balanced and predictable.', floor: ['#8a7a66', '#82725e'] },
-  { id: 'steel', name: 'Canteen Steel Table', place: 'Canteen', w: 72, h: 46, mu: .21, kind: 'steel',
+  { id: 'steel', name: 'Canteen Steel Table', place: 'Canteen', w: 86, h: 55, mu: .21, kind: 'steel',
     blurb: 'Brushed stainless. Slick — pens run long.', floor: ['#5d6368', '#555b60'] },
-  { id: 'teak', name: 'Teak Dining Table', place: 'Dining room', w: 90, h: 54, mu: .26, kind: 'teak',
+  { id: 'teak', name: 'Teak Dining Table', place: 'Dining room', w: 108, h: 65, mu: .26, kind: 'teak',
     blurb: 'Big polished teak. Lots of room, glossy finish.', floor: ['#4a3a30', '#42332a'] },
-  { id: 'glass', name: 'Glass-top Centre Table', place: 'Living room', w: 72, h: 46, mu: .13, kind: 'glass',
+  { id: 'glass', name: 'Glass-top Centre Table', place: 'Living room', w: 86, h: 55, mu: .13, kind: 'glass',
     blurb: 'Ultra slippery glass. One wrong flick and you are off.', floor: ['#a89b88', '#a09380'] },
 ];
 const TABLE = Object.fromEntries(TABLES.map(t => [t.id, t]));
