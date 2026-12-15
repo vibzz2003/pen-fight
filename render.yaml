@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: pen-fight
+    runtime: static
+    buildCommand: echo "no build step"
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=300
