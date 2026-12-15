@@ -85,6 +85,14 @@ h1.title{font-size:clamp(40px,8vw,84px);margin:.2em 0 0;letter-spacing:.04em;fon
 .bm div{padding:6px 10px;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}.bm div+div{border-top:1px solid var(--line)}.bm .w{background:#1f3a29;font-weight:700}.bm .l{opacity:.45}.bm .me{color:var(--acc)}.bm small{color:var(--mut)}
 .bm.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 @media (max-width:640px){.pbox{min-width:90px;padding:5px 8px}.hud-btns{top:70px}.mv{min-width:70px;padding:5px 6px}.mv small{display:none}}
+.code{font-size:clamp(38px,9vw,64px);font-weight:900;letter-spacing:.18em;color:var(--acc);text-align:center;margin:.1em 0}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.seat{background:var(--card2);border:2px dashed var(--line);border-radius:12px;padding:10px 12px;min-height:74px}
+.seat.full{border-style:solid}.seat.me{border-color:var(--acc)}.seat small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.seat.t0 small{color:#ff8a87}.seat.t1 small{color:#8db6ff}.seat b{display:block;margin-top:2px}.seat .pn{color:var(--mut);font-size:12.5px}
+.field{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font:inherit;font-size:16px;min-width:0}
+.field.cd{text-transform:uppercase;letter-spacing:.3em;text-align:center;width:150px;font-weight:800}
+.note{color:var(--mut);font-size:13px;text-align:center;margin:8px 0}.err{color:#ff8a87;text-align:center;min-height:1.4em;margin:6px 0}
 </style>
 </head>
 <body>
@@ -105,8 +113,8 @@ h1.title{font-size:clamp(40px,8vw,84px);margin:.2em 0 0;letter-spacing:.04em;fon
     <h1 class="title">PEN FIGHT</h1>
     <p class="sub">Pull. Spin. Flick their pen off the desk.</p>
     <div class="modes">
-      <button class="mode" data-mode="duel"><div class="big">🖊️🆚🖊️</div><h3>2 Player</h3><p>Head to head on one device — or take on the CPU. Best-of rounds, knock the other pen off the table.</p></button>
-      <button class="mode" data-mode="team"><div class="big">👥</div><h3>2 vs 2</h3><p>Two pens a side. Choose which pen to pull each turn — but watch out for friendly fire.</p></button>
+      <button class="mode" data-mode="duel"><div class="big">🖊️🆚🖊️</div><h3>1 vs 1</h3><p>Make a room and send the code to a friend to duel online — or take on the CPU. Knock their pen off the table.</p></button>
+      <button class="mode" data-mode="team"><div class="big">👥</div><h3>2 vs 2 · Online</h3><p>Four players in one room, two pens a side. Teammates take turns — and watch out for friendly fire.</p></button>
       <button class="mode" data-mode="tour"><div class="big">🏆</div><h3>Tournament</h3><p>Eight players, three rounds, one champion. Fight through the bracket across classroom, canteen and living-room tables.</p></button>
     </div>
     <div class="row"><button class="btn" id="bHow">How to play</button></div>
@@ -114,6 +122,7 @@ h1.title{font-size:clamp(40px,8vw,84px);margin:.2em 0 0;letter-spacing:.04em;fon
 </section>
 
 <section id="setup" class="screen hidden"><div class="wrap" id="setupBody"></div></section>
+<section id="lobby" class="screen hidden"><div class="wrap" id="lobbyBody"></div></section>
 <div id="modal" class="modal hidden"><div class="mbox" id="mbox"></div></div>
 
 <script src="js/data.js"></script>
@@ -122,5 +131,6 @@ h1.title{font-size:clamp(40px,8vw,84px);margin:.2em 0 0;letter-spacing:.04em;fon
 <script src="js/render3d.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/main.js"></script>
+<script src="js/net.js"></script>
 </body>
 </html>

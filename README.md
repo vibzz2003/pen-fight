@@ -14,3 +14,15 @@ node penfight/serve.mjs      # http://localhost:3100  (or just open index.html)
 - Pen specs in `js/data.js` are approximate. Tilt (gyro) works on phones via the 📱 button.
 
 - **View:** first-person WebGL2 camera (`js/render3d.js`) seated at the current player's end of the table; orbit with drag / arrows, `C` seat, `T` top view.
+
+
+## Online rooms
+
+1 vs 1 and 2 vs 2 are played online in private rooms (1 vs 1 can also be played against the CPU; the tournament is offline).
+Create a room, send the 4-letter code or the invite link, everyone picks a pen in the same weight class, and the host starts.
+
+Every browser runs the same deterministic physics. The server (`server/index.js`, WebSocket on `/ws`) keeps rooms and
+relays each shot plus the shooter's end-of-turn positions, so the game stays in sync.
+
+    npm install
+    npm start        # http://localhost:3100  (serves the game and the rooms)

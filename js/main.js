@@ -18,7 +18,7 @@ const GM = {
 /* ------------------------------ setup screen ------------------------------ */
 let SU = null;
 function newSetup(mode) {
-  SU = { mode, cat: 'heavy', slots: [], active: 0, table: 'school', toWin: 2, diff: 'medium', cpu: mode === 'tour', rotate: true, names: ['Player 1', 'Player 2'] };
+  SU = { mode, cat: 'heavy', slots: [], active: 0, table: 'school', toWin: 2, diff: 'medium', cpu: true, rotate: true, names: ['Player 1', 'Player 2'] };
   resetSlots();
 }
 function slotDefs() {
@@ -37,7 +37,7 @@ function penStats(p) {
 function gripName(mu) { return mu < .18 ? 'Very slippery' : mu < .25 ? 'Slick' : mu < .3 ? 'Smooth' : 'Grippy'; }
 
 function renderSetup() {
-  const el = $('#setupBody'), titles = { duel: '2 Player', team: '2 vs 2', tour: 'Tournament' };
+  const el = $('#setupBody'), titles = { duel: '1 vs CPU', team: '2 vs 2', tour: 'Tournament' };
   const defs = slotDefs();
   el.innerHTML = `
     <div class="topbar"><button class="btn sm" id="sBack">← Menu</button><h2 style="margin:0">${titles[SU.mode]}</h2><span style="width:70px"></span></div>
@@ -50,7 +50,6 @@ function renderSetup() {
       <div class="tabs">${TABLES.map(t => `<button class="tab ${SU.table === t.id ? 'on' : ''}" data-table="${t.id}"><div data-tv="${t.id}"></div><b>${t.name}</b><small>${t.w}×${t.h} cm · ${gripName(t.mu)}<br>${t.blurb}</small></button>`).join('')}</div></div>
     <div class="sec"><h2>4 · Match options</h2><div class="opts">
       <label>Rounds to win <select id="oWin">${[1, 2, 3].map(n => `<option ${SU.toWin === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      ${SU.mode === 'tour' ? '' : `<label><input type="checkbox" id="oCpu" ${SU.cpu ? 'checked' : ''}> ${SU.mode === 'duel' ? 'Player 2 is CPU' : 'Blue team is CPU'}</label>`}
       <label>CPU skill <select id="oDiff">${['easy', 'medium', 'hard'].map(d => `<option ${SU.diff === d ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
       ${SU.mode === 'tour' ? `<label><input type="checkbox" id="oRot" ${SU.rotate ? 'checked' : ''}> Different table each round</label>` : ''}
     </div></div>
@@ -66,7 +65,6 @@ function renderSetup() {
   el.querySelectorAll('[data-pen]').forEach(b => b.onclick = () => { SU.slots[SU.active] = b.dataset.pen; SU.active = (SU.active + 1) % defs.length; again(); });
   el.querySelectorAll('[data-table]').forEach(b => b.onclick = () => { SU.table = b.dataset.table; again(); });
   $('#oWin').onchange = e => SU.toWin = +e.target.value; $('#oDiff').onchange = e => SU.diff = e.target.value;
-  if ($('#oCpu')) $('#oCpu').onchange = e => { SU.cpu = e.target.checked; again(); };
   if ($('#oRot')) $('#oRot').onchange = e => SU.rotate = e.target.checked;
   $('#sGo').onclick = launchFromSetup;
 }
@@ -81,7 +79,7 @@ function launchFromSetup() {
 
 /* --------------------------------- screens -------------------------------- */
 function show(which) {
-  for (const id of ['menu', 'setup']) $('#' + id).classList.toggle('hidden', id !== which);
+  for (const id of ['menu', 'setup', 'lobby']) $('#' + id).classList.toggle('hidden', id !== which);
   $('#hud').classList.toggle('hidden', which !== 'game');
   if (which !== 'game') { GM.phase = 'menu'; GM.tok++; GM.W = null; GM.scene = null; GM.aim = null; }
   if (which === 'setup') renderSetup();
@@ -98,21 +96,23 @@ function howTo() {
     <li><b>Win a round</b> by knocking every enemy pen off the table — a pen falls once its centre of mass leaves the top.</li>
     <li><b>It's real physics:</b> heavy pens launch slower but hit harder; round barrels roll sideways, hex ones dig in; glass is slippery, classroom wood is grippy.</li>
     <li><b>Tilt (phones/tablets):</b> turn on 📱 and tilt your device to tilt the table — pens will slide downhill.</li>
-    <li>Turns alternate. In <b>2 vs 2</b> pick either of your live pens each turn.</li></ol>
+    <li>Turns alternate. <b>Online</b> (1 vs 1 or 2 vs 2): make a room, share the 4-letter code, pick your pen. In 2 vs 2 each player owns one pen and teammates take turns.</li></ol>
     <div class="row"><button class="btn pri" id="mClose">Got it</button></div>`, true);
   $('#mClose').onclick = closeModal;
 }
 
 /* -------------------------------- match flow ------------------------------ */
 function startMatch(cfg) {
-  GM.cfg = cfg; GM.scores = [0, 0]; GM.roundNo = 1; GM.firstTurn = 0; GM.paused = false;
+  GM.cfg = cfg; GM.scores = [0, 0]; GM.roundNo = 1; GM.firstTurn = 0; GM.paused = false; GM.seq = 0; GM.tc = [0, 0]; GM.sync = null; GM.pendingShot = null; GM.shooter = -1;
   show('game'); closeModal(); startRound();
 }
 function startRound() {
   const tok = ++GM.tok, cfg = GM.cfg, T = TABLE[cfg.tableId], bodies = [];
+  const R = cfg.online ? mulberry(cfg.online.seed + GM.roundNo * 7919) : Math.random, rr = (a, b) => a + R() * (b - a);   // online: same start positions for everyone
   cfg.teams.forEach((tm, ti) => tm.pens.forEach((id, k) => {
     const n = tm.pens.length, x = (ti ? 1 : -1) * T.w * .21, y = n === 1 ? 0 : (k ? 1 : -1) * T.h * .22;
-    const b = makeBody(PEN[id], x + rnd(-1, 1), y + rnd(-1, 1), Math.PI / 2 + rnd(-.12, .12), ti, cfg.mode === 'team' ? (ti ? 'B' : 'A') + (k + 1) : '');
+    const b = makeBody(PEN[id], x + rr(-1, 1), y + rr(-1, 1), Math.PI / 2 + rr(-.12, .12), ti, cfg.mode === 'team' ? (ti ? 'B' : 'A') + (k + 1) : '');
+    b.seat = cfg.online ? tm.seats[k] : -1;
     bodies.push(b);
   }));
   GM.W = makeWorld(T, bodies); GM.W.tilt = GM.tilt; GM.aim = null; GM.phase = 'intro'; GM.turn = GM.firstTurn;
@@ -122,9 +122,34 @@ function startRound() {
 }
 function beginTurn() {
   GM.aim = null; GM.phase = 'aim'; hud(); goSeat();
-  const tm = GM.cfg.teams[GM.turn];
+  const tm = GM.cfg.teams[GM.turn], on = GM.cfg.online;
+  if (on) {
+    GM.seq++; const sh = GM.shooter = pickShooter(GM.turn), mine = sh === on.me;
+    showMoves(mine); hint(mine ? 'Your turn — press your pen, pull back and release' : `${on.names[sh]} is lining up a shot…`);
+    const ps = GM.pendingShot; if (ps && ps.seq === GM.seq) { GM.pendingShot = null; fire(GM.W.bodies[ps.bi], ps.shot); }
+    return;
+  }
   if (tm.cpu) { GM.phase = 'cpu'; showMoves(false); hint(`${tm.name} is thinking…`); const tok = GM.tok; setTimeout(() => { if (tok === GM.tok && !GM.paused) cpuTurn(); else if (tok === GM.tok) GM.cpuPending = true; }, 700); }
   else { showMoves(true); hint(GM.cfg.mode === 'team' ? `${tm.name}: tap one of your pens, pull back and release` : `${tm.name}: press your pen, pull back and release to fire`); }
+}
+function pickShooter(team) {   // online: teammates alternate; a player whose pen is gone hands over to their partner
+  const mem = GM.cfg.teams[team].seats, alive = mem.filter(s => GM.W.bodies.some(b => b.seat === s && b.state === 'ok')), l = alive.length ? alive : mem;
+  return l[GM.tc[team]++ % l.length];
+}
+const canAct = () => !GM.cfg.online || GM.shooter === GM.cfg.online.me;
+const snapshot = () => GM.W.bodies.map(b => [+b.x.toFixed(3), +b.y.toFixed(3), +b.a.toFixed(4), b.state === 'ok' ? 1 : 0]);
+function applySnapshot(S) {
+  GM.W.bodies.forEach((b, i) => { const q = S[i]; if (!q) return; b.x = q[0]; b.y = q[1]; b.a = q[2]; b.vx = b.vy = b.w = 0; b.snap = null; if (q[3]) { b.state = 'ok'; b.fallT = 0; } else if (b.state === 'ok') b.state = 'gone'; });
+}
+function finishMove() {
+  const on = GM.cfg.online;
+  if (on) {
+    if (GM.shooter === on.me) NET.send({ t: 'sync', seq: GM.seq, s: snapshot() });   // the shooter's result is the truth
+    else if (GM.sync && GM.sync.seq === GM.seq) applySnapshot(GM.sync.s);
+    else { GM.phase = 'waitsync'; GM.waitT = 0; return; }
+    GM.sync = null;
+  }
+  endTurn();
 }
 function cpuTurn() {
   GM.cpuPending = false;
@@ -146,7 +171,7 @@ function resolveRound(alive) {
   const tok = GM.tok, cfg = GM.cfg;
   if (!alive[0] && !alive[1]) { banner('BOTH OFF! REPLAY', 1700); return void setTimeout(() => tok === GM.tok && startRound(), 1900); }
   const w = alive[0] ? 0 : 1; GM.scores[w]++; hud();
-  const humanWon = !cfg.teams[w].cpu; humanWon ? SFX.win() : SFX.lose();
+  const humanWon = cfg.online ? cfg.teams[w].seats.includes(cfg.online.me) : !cfg.teams[w].cpu; humanWon ? SFX.win() : SFX.lose();
   banner(`${cfg.teams[w].name.toUpperCase()} TAKES THE ROUND`, 1900);
   setTimeout(() => {
     if (tok !== GM.tok) return;
@@ -157,6 +182,11 @@ function resolveRound(alive) {
 function matchOver(w) {
   const cfg = GM.cfg, tm = cfg.teams[w];
   if (GM.tour) return tourMatchDone(w === 0);
+  if (cfg.online) {
+    const mine = tm.seats.includes(cfg.online.me);
+    modal(`<h2>${mine ? '🏆 You win!' : '😵 ' + esc(tm.name) + ' wins'}</h2><p>${GM.scores[0]} – ${GM.scores[1]} on the ${TABLE[cfg.tableId].name}</p><div class="row"><button class="btn pri" id="mLobby">Back to the room</button></div>`);
+    return void ($('#mLobby').onclick = () => NET.send({ t: 'over' }));
+  }
   modal(`<h2>🏆 ${esc(tm.name)} wins!</h2><p>${GM.scores[0]} – ${GM.scores[1]} on the ${TABLE[cfg.tableId].name}</p>
     <div class="row"><button class="btn pri" id="mAgain">Rematch</button><button class="btn" id="mSetup">Change setup</button><button class="btn" id="mMenu">Main menu</button></div>`);
   $('#mAgain').onclick = () => startMatch(cfg); $('#mSetup').onclick = () => { closeModal(); show('setup'); }; $('#mMenu').onclick = () => { closeModal(); show('menu'); };
@@ -273,6 +303,7 @@ addEventListener('resize', resize);
 const seatOf = team => team === 0 ? Math.PI : 0;           // team 0 sits at the west end, team 1 at the east end
 function mySeat() {
   const tm = GM.cfg && GM.cfg.teams; if (!tm) return Math.PI;
+  if (GM.cfg.online) return seatOf(tm.findIndex(t => t.seats.includes(GM.cfg.online.me)));
   const t = tm[GM.turn].cpu ? (tm[0].cpu ? 1 : 0) : GM.turn; return seatOf(t);
 }
 const SEAT_PITCH = .74;
@@ -345,7 +376,7 @@ function toWorld(e) { return R3.unproject(e.clientX, e.clientY, ZP); }
 function pickPen(p) {
   let best = null;
   for (const b of GM.W.bodies) {
-    if (b.state !== 'ok' || b.team !== GM.turn) continue;
+    if (b.state !== 'ok' || b.team !== GM.turn || (GM.cfg.online && b.seat !== GM.cfg.online.me)) continue;
     const slop = Math.max(1.8, 26 / ppcAt(b.x, b.y)), ca = Math.cos(b.a), sa = Math.sin(b.a), dx = p.x - b.x, dy = p.y - b.y, s = dx * ca + dy * sa, n = -dx * sa + dy * ca;
     const d = Math.hypot(s - clamp(s, b.s0, b.s1), n);
     if (d < b.r + slop && (!best || d < best.d)) best = { b, d, s, n };
@@ -362,7 +393,7 @@ let drag = null;
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   SFX.init(); if (!GM.W || GM.paused) return;
-  const pick = (e.button === 0 && GM.phase === 'aim' && !GM.aim) ? pickPen(toWorld(e)) : null;
+  const pick = (e.button === 0 && GM.phase === 'aim' && !GM.aim && canAct()) ? pickPen(toWorld(e)) : null;
   cv.setPointerCapture(e.pointerId);
   if (pick) { GM.aim = { b: pick.b, gs: pick.s, gn: pick.n, dx: 1, dy: 0, power: 0, move: GM.move, pid: e.pointerId }; hint('Pull back and release — farther is harder'); }
   else drag = { x: e.clientX, y: e.clientY, pid: e.pointerId };      // empty space: look around the table
@@ -374,7 +405,11 @@ cv.addEventListener('pointermove', e => {
 function endPointer(e, cancel) {
   if (drag && e.pointerId === drag.pid) { drag = null; return; }
   const A = GM.aim; if (!A || A.cpu || e.pointerId !== A.pid) return;
-  if (!cancel && A.power > 0) fire(A.b, { move: GM.move, dx: A.dx, dy: A.dy, power: A.power, grabS: A.gs, grabN: A.gn, jit: rnd(-1, 1) });
+  if (!cancel && A.power > 0) {
+    const shot = { move: GM.move, dx: A.dx, dy: A.dy, power: A.power, grabS: A.gs, grabN: A.gn, jit: rnd(-1, 1) };
+    if (GM.cfg.online) NET.send({ t: 'shot', seq: GM.seq, bi: GM.W.bodies.indexOf(A.b), shot });
+    fire(A.b, shot);
+  }
   else { GM.aim = null; hint('Pull farther to fire — or press a pen to try again'); }
 }
 cv.addEventListener('pointerup', e => endPointer(e, false));
@@ -395,6 +430,12 @@ addEventListener('keydown', e => {
 /* ------------------------------- pause / tilt ----------------------------- */
 function togglePause() {
   if (!GM.W || GM.phase === 'over') return;
+  if (GM.cfg.online) {   // online matches never freeze: just offer a way out
+    if (!$('#modal').classList.contains('hidden')) return closeModal();
+    modal(`<h2>Menu</h2><p>The match keeps running for everyone.</p><div class="row"><button class="btn pri" id="pR">Keep playing</button><button class="btn" id="pH">How to play</button><button class="btn" id="pM">Leave room</button></div>`);
+    $('#pR').onclick = closeModal; $('#pH').onclick = () => { howTo(); $('#mClose').onclick = closeModal; }; $('#pM').onclick = () => { closeModal(); NET.leave(); };
+    return;
+  }
   if (GM.paused) { GM.paused = false; closeModal(); if (GM.cpuPending && GM.phase === 'cpu') cpuTurn(); return; }
   GM.paused = true;
   modal(`<h2>Paused</h2><div class="row"><button class="btn pri" id="pR">Resume</button><button class="btn" id="pH">How to play</button><button class="btn" id="pM">Quit to menu</button></div>`);
@@ -444,7 +485,11 @@ function update(dt) {
   }
   if (GM.phase === 'moving') {
     GM.moveT += dt; GM.restT = atRest(W) ? GM.restT + dt : 0;
-    if (GM.restT > .45 || GM.moveT > 14) { for (const b of W.bodies) if (b.state === 'ok' && GM.moveT > 14) b.vx = b.vy = b.w = 0; endTurn(); }
+    if (GM.restT > .45 || GM.moveT > 14) { for (const b of W.bodies) if (b.state === 'ok' && GM.moveT > 14) b.vx = b.vy = b.w = 0; finishMove(); }
+  } else if (GM.phase === 'waitsync') {
+    GM.waitT += dt;
+    if (GM.sync && GM.sync.seq === GM.seq) { applySnapshot(GM.sync.s); GM.sync = null; endTurn(); }
+    else if (GM.waitT > 6) endTurn();
   } else if (GM.phase === 'aim' || GM.phase === 'cpu') {
     const alive = [0, 1].map(t => W.bodies.filter(b => b.team === t && b.state === 'ok').length);
     if (!alive[0] || !alive[1]) { if (atRest(W)) resolveRound(alive); }
@@ -456,7 +501,15 @@ function loop(t) {
 }
 
 /* ---------------------------------- boot ---------------------------------- */
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { SFX.init(); newSetup(b.dataset.mode); show('setup'); });
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  SFX.init(); const m = b.dataset.mode;
+  if (m === 'team') return NET.openLobby('team');
+  if (m === 'duel') {
+    modal(`<h2>1 vs 1</h2><p>Fight a friend online in a private room, or practise against the computer.</p><div class="row"><button class="btn pri" id="mOnl">🌐 Online room</button><button class="btn" id="mCpu">🤖 Vs CPU</button><button class="btn" id="mX">Cancel</button></div>`);
+    $('#mOnl').onclick = () => { closeModal(); NET.openLobby('duel'); }; $('#mCpu').onclick = () => { closeModal(); newSetup('duel'); show('setup'); }; $('#mX').onclick = closeModal; return;
+  }
+  newSetup(m); show('setup');
+});
 $('#bHow').onclick = howTo; $('#bPause').onclick = togglePause;
 $('#bSound').onclick = e => { SFX.init(); SFX.setOn(!SFX.on); e.currentTarget.classList.toggle('on', SFX.on); e.currentTarget.textContent = SFX.on ? '🔊' : '🔇'; };
 $('#bTilt').onclick = toggleTilt;
