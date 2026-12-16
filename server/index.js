@@ -99,7 +99,7 @@ function handle(ws, m) {
       r.started = true; const seed = randomInt(1, 2 ** 30);
       return r.seats.forEach((p, i) => send(p.ws, { t: 'start', room: publicRoom(r), me: i, seed }));
     }
-    case 'shot': case 'sync': case 'aim':
+    case 'shot': case 'sync':
       if (r && r.started && me >= 0) bcast(r, { ...m, from: me }, ws); return;
     case 'over':       // match finished: everyone back to the lobby
       if (r && r.started) { r.started = false; lobby(r); } return;

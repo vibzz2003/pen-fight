@@ -69,7 +69,7 @@ const PENS = [
   // ---- Ball pens ----------------------------------------------------------
   P('r045', 'ball', 'Reynolds', '045 Carbure', 6, 14.0, .95, .55, 1.0, .36, .1,
     { barrel: '#f2f2f2', nose: '#1f5fbf', cap: '#1f5fbf', hex: true, label: 'REYNOLDS 045', lc: '#1f5fbf' }),
-  P('trimax', 'ball', 'Reynolds', 'Trimax', 6.5, 14.2, .95, .35, 1.0, .36, .1,
+  P('trimax', 'heavy', 'Reynolds', 'Trimax', 28, 14.2, .95, .35, 1.0, .36, .1,
     { barrel: '#eef2f6', nose: '#1ba37e', cap: '#1d4ed8', hex: true, label: 'TRIMAX', lc: '#1d4ed8' }),
   P('jetter', 'ball', 'Reynolds', 'Jetter', 5, 14.3, .9, .6, 1.0, .36, .1,
     { barrel: '#ffffff', nose: '#e0332b', cap: '#e0332b', hex: true, label: 'JETTER', lc: '#e0332b' }),

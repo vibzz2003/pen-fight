@@ -32,12 +32,6 @@ const NET = (() => {
       case 'err': err = m.msg; draw(); break;
       case 'start': room = m.room; me = m.me; begin(m); break;
       case 'shot': if (inGame && GM.cfg) { if (m.seq === GM.seq && GM.phase === 'aim' && GM.shooter === m.from) fire(GM.W.bodies[m.bi], m.shot); else GM.pendingShot = m; } break;
-      case 'aim': if (inGame && GM.cfg && m.seq === GM.seq && GM.phase === 'aim' && GM.shooter === m.from) {
-        if (m.bi < 0 || !GM.W.bodies[m.bi]) { if (GM.aim && GM.aim.remote) GM.aim = null; break; }
-        const [dx, dy, power, move, gs, gn] = m.a, A = GM.aim && GM.aim.remote && GM.aim.b === GM.W.bodies[m.bi] ? GM.aim : null;
-        if (A) { A.tdx = dx; A.tdy = dy; A.tpower = power; A.move = move; A.gs = gs; A.gn = gn; }
-        else GM.aim = { b: GM.W.bodies[m.bi], remote: true, dx, dy, power: 0, tdx: dx, tdy: dy, tpower: power, move, gs, gn };
-      } break;
       case 'sync': if (inGame) GM.sync = { seq: m.seq, s: m.s }; break;
       case 'left': if (inGame) { inGame = false; modal(`<h2>${esc(m.name)} left</h2><p>The match was ended because a player left the room.</p><div class="row"><button class="btn pri" id="mOk">Back to the room</button></div>`); $('#mOk').onclick = () => { closeModal(); GM.cfg = null; show('lobby'); draw(); }; } break;
     }

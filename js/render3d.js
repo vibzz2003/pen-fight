@@ -116,6 +116,67 @@ void main(){
   }
   const rgb = h => { const [r, g, b] = hex2rgb(h); return [r / 255, g / 255, b / 255]; };
 
+
+  // ---- classroom dressing: rows of bench desks and chairs, bags, a blackboard at each end, and paper balls
+  const BALL_COL = [[.97, .96, .9], [.95, .93, .8], [.9, .93, .98], [.98, .88, .88]];
+  function classroom(t, FZ, sides) {
+    const hw = t.w / 2, hh = t.h / 2, P = {}, add = (c, x0, y0, z0, x1, y1, z1, ss) => { sides(P[c] || (P[c] = []), x0, y0, z0, x1, y1, z1, ss); const o = P[c]; quad(o, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [[0, 0], [0, 0], [0, 0], [0, 0]], [1, 1, 1, 1]); };
+    const SS = [.88, .7, .8, .62];
+    const desk = (cx, cy, w, h, face) => {
+      add('#b9885a', cx - w / 2, cy - h / 2, -2.6, cx + w / 2, cy + h / 2, 0, SS);
+      add('#4a4f57', cx - w / 2 + 3, cy - h / 2 + 3, FZ, cx - w / 2 + 5, cy - h / 2 + 5, -2.6, SS); add('#4a4f57', cx + w / 2 - 5, cy - h / 2 + 3, FZ, cx + w / 2 - 3, cy - h / 2 + 5, -2.6, SS);
+      add('#4a4f57', cx - w / 2 + 3, cy + h / 2 - 5, FZ, cx - w / 2 + 5, cy + h / 2 - 3, -2.6, SS); add('#4a4f57', cx + w / 2 - 5, cy + h / 2 - 5, FZ, cx + w / 2 - 3, cy + h / 2 - 3, -2.6, SS);
+      add('#8a6a45', cx - w / 2 + 4, cy - h / 2 + 4, -14, cx + w / 2 - 4, cy + h / 2 - 4, -12, SS); // book shelf under the top
+      const sx_ = face * (w / 2 + 15), col = ['#2f6fb2', '#d9822b', '#3f9a6a', '#c24a4a'][Math.abs(Math.round(cx * 7 + cy * 3)) % 4];
+      add(col, cx - sx_ - 11, cy - 11, -37, cx - sx_ + 11, cy + 11, -34, SS);                       // chair seat
+      add(col, cx - sx_ - 12 * face - 1.5, cy - 11, -34, cx - sx_ - 12 * face + 1.5, cy + 11, -8, SS); // chair back
+      for (const a of [-1, 1]) for (const b of [-1, 1]) add('#4a4f57', cx - sx_ + a * 9 - .7, cy + b * 9 - .7, FZ, cx - sx_ + a * 9 + .7, cy + b * 9 + .7, -37, SS);
+      if (((cx * 13 + cy * 7) | 0) % 3 === 0) add(['#1f3a5f', '#8b2d2d', '#2d6a4f'][Math.abs((cx + cy) | 0) % 3], cx - sx_ - 28, cy - 8, FZ, cx - sx_ - 18, cy + 8, FZ + 27, SS); // school bag on the floor
+    };
+    for (const gx of [-3, -2, -1, 0, 1, 2, 3]) for (const gy of [-2, -1, 0, 1, 2]) {
+      if (!gx && !gy) continue;
+      const cx = gx * (t.w + 26), cy = gy * (t.h + 44); if (Math.abs(cx) < t.w * 1.5 && Math.abs(cy) < t.h * 2.2 && Math.abs(gy) < 1.5 && Math.abs(gx) < 1.5) continue;
+      desk(cx, cy, t.w, t.h, gx >= 0 ? 1 : -1);
+    }
+    for (const sd of [-1, 1]) {   // blackboards on stands, one behind each player
+      const bx = sd * 330; add('#5b3a1e', bx - 3, -120, FZ, bx + 3, 120, FZ + 135, SS); add('#27493a', bx - sd * 3.5, -112, FZ + 20, bx - sd * 3.5 + sd * .1, 112, FZ + 128, [.85, .85, .85, .85]);
+      add('#e8e2d0', bx - sd * 5, -100, FZ + 20, bx - sd * 5, 100, FZ + 22, SS);
+    }
+    const lists = Object.keys(P).map(c => ({ mesh: mesh(P[c]), color: [...rgb(c), 1] }));
+    // chalk scribbles on each blackboard
+    const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 400; const q = bc.getContext('2d'); q.fillStyle = '#27493a'; q.fillRect(0, 0, 1024, 400);
+    q.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 6; i++) q.fillRect(Math.random() * 900, Math.random() * 360, 220, 40);
+    q.fillStyle = '#f4f1e4'; q.font = 'bold 54px "Comic Sans MS", cursive, sans-serif'; q.fillText('Maths — Chapter 5', 60, 90); q.font = '40px "Comic Sans MS", cursive, sans-serif';
+    q.fillText('x² + 5x + 6 = 0', 60, 170); q.fillText('(x+2)(x+3) = 0', 60, 230); q.fillStyle = '#ffe28a'; q.fillText('HOMEWORK: Ex 5.2  Q1–10', 60, 320);
+    q.strokeStyle = '#f4f1e4'; q.lineWidth = 4; q.beginPath(); q.moveTo(700, 260); q.lineTo(900, 120); q.lineTo(900, 260); q.closePath(); q.stroke();
+    q.font = '34px "Comic Sans MS", cursive'; q.fillText('c² = a² + b²', 690, 310);
+    const boards = [], u4 = [[0, 1], [1, 1], [1, 0], [0, 0]];
+    for (const sd of [-1, 1]) { const bx = sd * 330 - sd * 3.6; quad(boards, sd > 0 ? [[bx, 112, FZ + 20], [bx, -112, FZ + 20], [bx, -112, FZ + 128], [bx, 112, FZ + 128]] : [[bx, -112, FZ + 20], [bx, 112, FZ + 20], [bx, 112, FZ + 128], [bx, -112, FZ + 128]], u4, [1, 1, 1, 1]); }
+    // paper-ball + soft blob meshes
+    const bv = [], N = 10, Mx = 7, hs = (a, b) => { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); };
+    const pt = (i, j) => { const th = Math.PI * j / Mx, ph = 2 * Math.PI * i / N, r = 1 + (hs(i % N, j) - .5) * .28, x = Math.sin(th) * Math.cos(ph), y = Math.sin(th) * Math.sin(ph), z = Math.cos(th); return { P: [x * r, y * r, z * r], s: .52 + .36 * (z * .5 + .5) + (hs(i % N + 3, j + 5) - .5) * .3 }; };
+    for (let j = 0; j < Mx; j++) for (let i = 0; i < N; i++) { const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1); quad(bv, [a.P, b.P, c.P, d.P], u4, [a.s, b.s, c.s, d.s]); }
+    const bl = document.createElement('canvas'); bl.width = bl.height = 64; const bx_ = bl.getContext('2d'), gr = bx_.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); bx_.fillStyle = gr; bx_.fillRect(0, 0, 64, 64);
+    const unit = []; quad(unit, [[-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0]], u4, [1, 1, 1, 1]);
+    // paper balls lying around: on the floor, on desks and in the corners of the main table
+    const rr = mulberry(31), rest = [];
+    for (let i = 0; i < 26; i++) { let x, y; do { x = (rr() * 2 - 1) * 260; y = (rr() * 2 - 1) * 190; } while (Math.abs(x) < hw + 8 && Math.abs(y) < hh + 8); rest.push({ x, y, z: FZ + 2.4, s: 1.2 + rr() * .7, c: i % 4, a: rr() * 6 }); }
+    for (const [sx_, sy_] of [[1, 1], [-1, 1], [1, -1]]) rest.push({ x: sx_ * (hw - 2.6), y: sy_ * (hh - 2.4), z: 1.4, s: .8, c: 0, a: sx_ + sy_, table: true });
+    return { props: lists, boards: mesh(boards), boardTex: tex(bc), ball: mesh(bv), blobTex: tex(bl), unit: mesh(unit), rest, hw, hh, FZ };
+  }
+  function flyers(S, now) {      // paper balls being thrown around the room (purely cosmetic)
+    const C = S.cls, out = [];
+    for (let k = 0; k < 9; k++) {
+      const per = 3.2 + (k * 0.77) % 2.6, ph = (now / 1000 + k * 1.9) / per, cyc = Math.floor(ph), u = ph - cyc, rr = mulberry(k * 977 + cyc * 131 + 11);
+      const ang0 = rr() * 6.283, r0 = 70 + rr() * 150, ang1 = ang0 + 1.2 + rr() * 3.4, r1 = 70 + rr() * 150;
+      let x0 = Math.cos(ang0) * r0 * 1.3, y0 = Math.sin(ang0) * r0, x1 = Math.cos(ang1) * r1 * 1.3, y1 = Math.sin(ang1) * r1;
+      const fl = .62; if (u > fl) { out.push({ x: x1, y: y1, z: C.FZ + 2.4, s: 1.3, c: k % 4, a: k, land: true }); continue; }
+      const t = u / fl, H = 38 + rr() * 52, z = C.FZ * .45 + (C.FZ + 2.4 - C.FZ * .45) * t * t + 4 * H * t * (1 - t) * (1 - t * .3);
+      out.push({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, z, s: 1.3, c: k % 4, a: t * 9 + k, fly: true, shadow: true });
+    }
+    return out;
+  }
+
   // ---- the room + table
   const LEG = { wood: '#4d2c12', laminate: '#2c2723', steel: '#7e858b', teak: '#2a1308', glass: '#aab2b8' };
   const WALL = { school: '#8d9b91', study: '#cdbba3', steel: '#a2adb2', teak: '#8e725d', glass: '#bdb4a6' };
@@ -155,6 +216,8 @@ void main(){
       quad(walls, [[a[0], a[1], FZ], [b[0], b[1], FZ], [b[0], b[1], WT], [a[0], a[1], WT]], [[0, 0], [0, 0], [0, 0], [0, 0]], [wsh[0], wsh[0], wsh[1], wsh[1]]);
       quad(walls, [[a[0], a[1], FZ], [b[0], b[1], FZ], [b[0], b[1], FZ + 14], [a[0], a[1], FZ + 14]], [[0, 0], [0, 0], [0, 0], [0, 0]], [.5, .5, .5, .5]);
     }
+
+    if (t.id === 'school') S.cls = classroom(t, FZ, sides);
     S.slab = mesh(slab); S.legs = mesh(legs); S.walls = mesh(walls);
     S.cSlab = rgb(RIM[t.kind][0]); S.cLeg = rgb(LEG[t.kind]); S.cWall = rgb(WALL[t.id]); S.fog = rgb(WALL[t.id]).map(v => v * .35);
     scene = S;
@@ -198,6 +261,14 @@ void main(){
     drawM(S.legs, 1, null, [...S.cLeg, 1], IDENT);
     drawM(S.slab, 1, null, [...S.cSlab, 1], IDENT);
     drawM(S.top, 0, S.topTex, white, IDENT);
+    if (scene.cls) { // classroom: desks, chairs, boards, paper balls
+      const C = scene.cls; for (const p of C.props) drawM(p.mesh, 1, null, p.color, IDENT); drawM(C.boards, 0, C.boardTex, white, IDENT);
+      const balls = [...C.rest, ...flyers(scene, performance.now())];
+      for (const q of balls) { const col = BALL_COL[q.c]; drawM(C.ball, 1, null, [col[0], col[1], col[2], 1], model(q.x, -q.y, q.z, q.a, q.fly ? q.a * .7 : 0, q.s * 1.6, q.s * 1.6, q.s * 1.6)); }
+      gl.depthMask(false);
+      for (const q of balls) if (q.fly) { const onT = Math.abs(q.x) < C.hw && Math.abs(q.y) < C.hh, zz = onT ? .06 : C.FZ + .1, hgt = q.z - zz, a = Math.max(.1, .55 - hgt / 140) * (onT ? 1 : .6); drawM(C.unit, 2, C.blobTex, [0, 0, 0, a], model(q.x, -q.y, zz, 0, 0, 4.2 + hgt * .02, 4.2 + hgt * .02, 1)); }
+      gl.depthMask(true);
+    }
     gl.depthMask(false);
     // halos and shadows on the table surface
     for (const b of bodies) {
